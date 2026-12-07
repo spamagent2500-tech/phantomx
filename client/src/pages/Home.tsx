@@ -68,15 +68,15 @@ type Scan = {
   time: string;
 };
 
-const navItems: { id: View; label: string; caption: string; icon: typeof LayoutDashboard }[] = [
+const navItems: { id: View; label: string; caption: string; icon: typeof LayoutDashboard; pro?: boolean }[] = [
   { id: "overview", label: "Command center", caption: "Overview", icon: LayoutDashboard },
   { id: "recon", label: "Smart Recon", caption: "Authorized discovery", icon: Radar },
-  { id: "threats", label: "Threat Detective", caption: "Findings & context", icon: Fingerprint },
-  { id: "phishing", label: "Phishing Hunter", caption: "Signal analysis", icon: ShieldAlert },
-  { id: "evidence", label: "Evidence Analyzer", caption: "Logs & timelines", icon: FileSearch },
-  { id: "story", label: "Attack Story", caption: "MITRE mapping", icon: Network },
-  { id: "reports", label: "Report studio", caption: "Export & share", icon: FileBarChart },
-  { id: "mentor", label: "Cyber Mentor", caption: "Analyst copilot", icon: Bot },
+  { id: "threats", label: "Threat Detective", caption: "Findings & context", icon: Fingerprint, pro: true },
+  { id: "phishing", label: "Phishing Hunter", caption: "Signal analysis", icon: ShieldAlert, pro: true },
+  { id: "evidence", label: "Evidence Analyzer", caption: "Logs & timelines", icon: FileSearch, pro: true },
+  { id: "story", label: "Attack Story", caption: "MITRE mapping", icon: Network, pro: true },
+  { id: "reports", label: "Report studio", caption: "Export & share", icon: FileBarChart, pro: true },
+  { id: "mentor", label: "Cyber Mentor", caption: "Analyst copilot", icon: Bot, pro: true },
 ];
 
 const findingData = [
@@ -160,6 +160,8 @@ function EmptyState({ icon: Icon, title, body, action }: { icon: typeof Activity
 export default function Home() {
   const { theme, toggleTheme } = useTheme();
   const [view, setView] = useState<View>("overview");
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [plan] = useState<"free" | "pro">("free");
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [scanOpen, setScanOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
@@ -224,6 +226,14 @@ export default function Home() {
     const message = mentorInput.trim();
     setMentorMessages(current => [...current, { from: "user", text: message }, { from: "ai", text: `For “${message}”, start with the evidence chain: identify the observable, validate its source and timestamp, then map it to a technique only when the signal supports that confidence level. In this workspace, that conclusion is advisory until corroborated.` }]);
     setMentorInput("");
+  };
+
+  const selectView = (item: (typeof navItems)[number]) => {
+    if (item.pro && plan !== "pro") {
+      setUpgradeOpen(true);
+      return;
+    }
+    setView(item.id);
   };
 
   const renderOverview = () => (
@@ -291,14 +301,15 @@ export default function Home() {
       <aside className="sidebar">
         <div className="brand"><div className="brand-mark"><span /><span /></div><div className="brand-copy"><strong>PHANTOM <em>X</em></strong><small>SECURITY INTELLIGENCE</small></div><button className="sidebar-toggle" onClick={() => setSidebarOpen(!sidebarOpen)} aria-label="Toggle sidebar"><Menu size={17} /></button></div>
         <div className="workspace-picker"><div className="workspace-avatar">AL</div><div className="workspace-copy"><span>Investigation</span><strong>{activeInvestigation}</strong></div><ChevronDown size={14} /></div>
-        <nav className="nav-list">{navItems.map(item => { const Icon = item.icon; return <button className={`nav-item ${view === item.id ? "active" : ""}`} key={item.id} onClick={() => setView(item.id)}><Icon size={18} /><span><strong>{item.label}</strong><small>{item.caption}</small></span>{item.id === "threats" && <b className="nav-badge">3</b>}</button>; })}</nav>
-        <div className="sidebar-bottom"><div className="mode-label"><span><CircleDot size={12} /> System status</span><Pill tone="green">Operational</Pill></div><button className="nav-item" onClick={() => toast.info("Settings are prepared for backend connector configuration.")}><Settings2 size={18} /><span><strong>Settings</strong><small>Connectors & access</small></span></button><div className="user-card"><div className="user-avatar">AM</div><div><strong>Alina Malik</strong><small>Security researcher</small></div><MoreDots /></div></div>
+        <nav className="nav-list">{navItems.map(item => { const Icon = item.icon; return <button className={`nav-item ${view === item.id ? "active" : ""}`} key={item.id} onClick={() => selectView(item)}><Icon size={18} /><span><strong>{item.label}</strong><small>{item.caption}</small></span>{item.pro ? <b className="nav-pro">PRO</b> : item.id === "threats" && <b className="nav-badge">3</b>}</button>; })}</nav>
+        <div className="sidebar-bottom"><button className="plan-card" onClick={() => setUpgradeOpen(true)}><div className="plan-top"><span><Sparkles size={12} /> CURRENT PLAN</span><Pill tone="violet">FREE</Pill></div><strong>Unlock analyst workflows</strong><small>AI triage, reports & mentor</small><div className="plan-progress"><span /></div><em>Upgrade to Pro <ArrowRight size={12} /></em></button><div className="mode-label"><span><CircleDot size={12} /> System status</span><Pill tone="green">Operational</Pill></div><button className="nav-item" onClick={() => toast.info("Settings are prepared for backend connector configuration.")}><Settings2 size={18} /><span><strong>Settings</strong><small>Connectors & access</small></span></button><div className="user-card"><div className="user-avatar">AM</div><div><strong>Alina Malik</strong><small>Security researcher</small></div><MoreDots /></div></div>
       </aside>
       <main className="main-content">
-        <header className="topbar"><div className="breadcrumb"><span>PHANTOM X</span><ChevronRight size={14} /><strong>{navItems.find(item => item.id === view)?.label}</strong></div><div className="topbar-actions"><div className="top-search"><Search size={15} /><input placeholder="Search workspace" value={search} onChange={event => setSearch(event.target.value)} /><kbd>⌘ K</kbd></div><button className="icon-button" onClick={toggleTheme} aria-label="Toggle theme">{theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}</button><div className="notification-wrap"><button className="icon-button notification-button" onClick={() => setNotificationOpen(!notificationOpen)}><Bell size={17} /><i /></button>{notificationOpen && <div className="notification-popover"><strong>Notifications</strong><p><span className="notification-dot rose" /> 3 critical findings need triage.</p><p><span className="notification-dot cyan" /> Recon completed for acme-labs.io.</p></div>}</div><div className="top-user">AM</div></div></header>
+        <header className="topbar"><div className="breadcrumb"><span>PHANTOM X</span><ChevronRight size={14} /><strong>{navItems.find(item => item.id === view)?.label}</strong></div><div className="topbar-actions"><button className="upgrade-button" onClick={() => setUpgradeOpen(true)}><Sparkles size={14} /> Upgrade</button><div className="top-search"><Search size={15} /><input placeholder="Search workspace" value={search} onChange={event => setSearch(event.target.value)} /><kbd>⌘ K</kbd></div><button className="icon-button" onClick={toggleTheme} aria-label="Toggle theme">{theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}</button><div className="notification-wrap"><button className="icon-button notification-button" onClick={() => setNotificationOpen(!notificationOpen)}><Bell size={17} /><i /></button>{notificationOpen && <div className="notification-popover"><strong>Notifications</strong><p><span className="notification-dot rose" /> 3 critical findings need triage.</p><p><span className="notification-dot cyan" /> Recon completed for acme-labs.io.</p></div>}</div><div className="top-user">AM</div></div></header>
         <div className="content-scroll"><div className="content-wrap">{renderView()}</div><footer className="app-footer"><span><span className="footer-mark" /> PHANTOM X · evidence before assertion</span><span>v0.1.0 <span className="footer-sep">·</span> Demo data active</span></footer></div>
       </main>
       {scanOpen && <div className="modal-backdrop" onClick={() => setScanOpen(false)}><div className="scan-modal" onClick={event => event.stopPropagation()}><div className="modal-head"><div><span className="panel-kicker">Authorized workflow</span><h2>Start a quick scan</h2></div><button className="icon-button" onClick={() => setScanOpen(false)}><X size={17} /></button></div><div className="safe-callout"><ShieldCheck size={17} /><p><strong>Scope first. Signal second.</strong><br />Only scan systems you own or have explicit permission to assess. PHANTOM X will not bypass scope controls.</p></div><label>Domain or IP range<input value={scanTarget} onChange={event => setScanTarget(event.target.value)} placeholder="e.g. acme-labs.io or 10.0.4.0/24" /></label><label className="checkbox-label"><input type="checkbox" checked={scopeConfirmed} onChange={event => setScopeConfirmed(event.target.checked)} /><span>I confirm this target is authorized for security testing.</span></label><div className="modal-integrations"><div><TerminalSquare size={15} /><span>Scanner connector</span></div><Pill tone="amber">Not configured</Pill></div><div className="modal-actions"><button className="button button-secondary" onClick={() => setScanOpen(false)}>Cancel</button><button className="button button-primary" onClick={submitScan} disabled={scanRunning}>{scanRunning ? <><RefreshCw size={15} className="spin" /> Queueing…</> : <><Radar size={15} /> Queue scan</>}</button></div></div></div>}
+      {upgradeOpen && <div className="modal-backdrop" onClick={() => setUpgradeOpen(false)}><div className="upgrade-modal" onClick={event => event.stopPropagation()}><div className="upgrade-glow" /><div className="modal-head"><div><Pill tone="violet"><Sparkles size={13} /> PHANTOM X PRO</Pill><h2>Go from signal to decision.</h2><p>Unlock analyst workflows that turn raw observations into defensible action.</p></div><button className="icon-button" onClick={() => setUpgradeOpen(false)}><X size={17} /></button></div><div className="pricing-card"><div><span className="panel-kicker">Pro workspace</span><div className="price"><strong>$29</strong><span>/ month</span></div><small>For independent researchers and small security teams</small></div><Pill tone="green">7-day trial</Pill></div><div className="pro-features"><div><Check size={14} /> AI Threat Detective with evidence summaries</div><div><Check size={14} /> Phishing and log analysis workflows</div><div><Check size={14} /> Attack Story Mapper and MITRE views</div><div><Check size={14} /> PDF-ready report studio and Cyber Mentor</div><div><Check size={14} /> 500 scan credits per month</div></div><div className="billing-note"><LockKeyhole size={14} /><span>Payments are not connected yet. Stripe checkout must be configured before users can be charged.</span></div><div className="modal-actions"><button className="button button-secondary" onClick={() => setUpgradeOpen(false)}>Maybe later</button><button className="button button-primary" onClick={() => toast.info("Stripe checkout is not configured yet", { description: "Connect Stripe in Settings to activate billing." })}><Sparkles size={15} /> Connect billing</button></div></div></div>}
     </div>
   );
 }
